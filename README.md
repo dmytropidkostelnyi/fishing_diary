@@ -33,5 +33,5 @@ flutter test --dart-define-from-file=env/dev.json
 - pull request — лише перевірки та збірка;
 - ручний запуск (Run workflow) — вибір `prod` або `dev` (dev іде в preview-канал).
 
-Потрібен секрет репозиторію `FIREBASE_SERVICE_ACCOUNT` — JSON-ключ сервісного
+Потрібен секрет репозиторію `FIREBASE_SERVICE_ACCOUNT_FISHING_DIARY_APP_1D2E8` — JSON-ключ сервісного
 акаунта Firebase (`firebase init hosting:github` створює його автоматично).
