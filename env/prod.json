@@ -1,0 +1,8 @@
+{
+  "APP_ENV": "production",
+  "APP_NAME": "Fishing Diary",
+  "ENABLE_LOGGING": false,
+  "SHOW_DEBUG_TOOLS": false,
+  "SENTRY_TRACES_SAMPLE_RATE": "0.2",
+  "SENTRY_DSN": "https://800ad2866b38a749576f14d4e274cc63@o4512300043665408.ingest.de.sentry.io/4512300047794256"
+}

@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 
-/// Стилізоване поле введення з підтримкою режиму пароля
+/// Стилізоване поле введення з підтримкою режиму пароля та валідації.
 class AppTextField extends StatefulWidget {
   final String label;
   final String? hint;
   final bool isPassword;
   final TextEditingController? controller;
   final TextInputType keyboardType;
+  final FormFieldValidator<String>? validator;
+  final bool enabled;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
+  final int maxLines;
+  final IconData? prefixIcon;
+  final String? suffixText;
 
   const AppTextField({
     super.key,
@@ -15,6 +22,13 @@ class AppTextField extends StatefulWidget {
     this.isPassword = false,
     this.controller,
     this.keyboardType = TextInputType.text,
+    this.validator,
+    this.enabled = true,
+    this.textInputAction,
+    this.onFieldSubmitted,
+    this.maxLines = 1,
+    this.prefixIcon,
+    this.suffixText,
   });
 
   @override
@@ -30,9 +44,18 @@ class _AppTextFieldState extends State<AppTextField> {
       controller: widget.controller,
       obscureText: widget.isPassword && _hidden,
       keyboardType: widget.keyboardType,
+      validator: widget.validator,
+      enabled: widget.enabled,
+      textInputAction: widget.textInputAction,
+      onFieldSubmitted: widget.onFieldSubmitted,
+      maxLines: widget.isPassword ? 1 : widget.maxLines,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       decoration: InputDecoration(
         labelText: widget.label,
         hintText: widget.hint,
+        suffixText: widget.suffixText,
+        alignLabelWithHint: widget.maxLines > 1,
+        prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon),
         hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
         suffixIcon: widget.isPassword
             ? IconButton(

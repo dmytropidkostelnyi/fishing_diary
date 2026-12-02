@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../diary/gear_screen.dart';
+import '../diary/trips_screen.dart';
+import '../diary/waterbodies_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_screen.dart';
 
+/// Головний каркас із навігацією між вкладками.
+/// Обрана вкладка — ефемерний стан (StatefulWidget + setState).
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -13,26 +18,50 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
-  final List<Widget> _pages = const [
+  static const _pages = [
     HomeScreen(),
-    _PlaceholderScreen(title: 'Waterbodies Catalog'),
-    _PlaceholderScreen(title: 'Fishing Trips Log'),
+    TripsScreen(),
+    WaterbodiesScreen(),
+    GearScreen(),
     ProfileScreen(),
   ];
 
+  static const _items = [
+    (Icons.home_outlined, Icons.home, 'Home'),
+    (Icons.directions_boat_outlined, Icons.directions_boat, 'Trips'),
+    (Icons.water_outlined, Icons.water, 'Waters'),
+    (Icons.backpack_outlined, Icons.backpack, 'Gear'),
+    (Icons.person_outline, Icons.person, 'Profile'),
+  ];
+
+  void _select(int index) => setState(() => _selectedIndex = index);
+
   @override
   Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 700;
+    if (narrow) {
+      return Scaffold(
+        body: SafeArea(child: _pages[_selectedIndex]),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _select,
+          destinations: [
+            for (final (icon, selected, label) in _items)
+              NavigationDestination(
+                  icon: Icon(icon), selectedIcon: Icon(selected), label: label),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: Row(
+        // Сторінки займають усю висоту, навіть якщо вміст коротший за екран.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           NavigationRail(
             backgroundColor: Colors.white,
             selectedIndex: _selectedIndex,
-            onDestinationSelected: (int index) {
-              setState(() {
-                _selectedIndex = index;
-              });
-            },
+            onDestinationSelected: _select,
             leading: Padding(
               padding: const EdgeInsets.symmetric(vertical: 24.0),
               child: Column(
@@ -68,47 +97,18 @@ class _MainShellState extends State<MainShell> {
             unselectedLabelTextStyle: const TextStyle(color: AppTheme.textMuted),
             selectedIconTheme: const IconThemeData(color: AppTheme.primary),
             unselectedIconTheme: const IconThemeData(color: AppTheme.textMuted),
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: Text('Home'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book),
-                label: Text('Logs'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.directions_boat_outlined),
-                selectedIcon: Icon(Icons.directions_boat),
-                label: Text('Trips'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: Text('Profile'),
-              ),
+            destinations: [
+              for (final (icon, selected, label) in _items)
+                NavigationRailDestination(
+                  icon: Icon(icon),
+                  selectedIcon: Icon(selected),
+                  label: Text(label),
+                ),
             ],
           ),
           const VerticalDivider(thickness: 1, width: 1, color: AppTheme.border),
           Expanded(child: _pages[_selectedIndex]),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderScreen extends StatelessWidget {
-  final String title;
-  const _PlaceholderScreen({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        title,
-        style: const TextStyle(fontSize: 24, color: AppTheme.textMuted),
       ),
     );
   }

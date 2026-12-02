@@ -1,0 +1,112 @@
+# CI/CD для Flutter Web: перевірки → збірка з конфігурацією середовища →
+# збереження артефакту → розгортання у Firebase Hosting.
+name: Flutter Web CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Конфігурація збірки (env/<name>.json)"
+        type: choice
+        options: [prod, dev]
+        default: prod
+
+# Нова зміна в тій самій гілці скасовує попередній незавершений запуск.
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.47.4"
+  # push у main → prod; ручний запуск → вибране середовище.
+  APP_ENV_NAME: ${{ github.event.inputs.environment || 'prod' }}
+  FIREBASE_PROJECT_ID: fishing-diary-app-1d2e8
+
+jobs:
+  checks:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit & bloc tests
+        run: flutter test --dart-define-from-file=env/${{ env.APP_ENV_NAME }}.json
+
+  build:
+    name: Build web (${{ github.event.inputs.environment || 'prod' }})
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Flutter Web
+        run: >
+          flutter build web --release
+          --dart-define-from-file=env/${{ env.APP_ENV_NAME }}.json
+          --build-number=${{ github.run_number }}
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ env.APP_ENV_NAME }}-${{ github.run_number }}
+          path: build/web
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Firebase Hosting
+    needs: build
+    # Pull request лише перевіряється та збирається, без розгортання.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event.inputs.environment || 'prod' }}
+      url: ${{ steps.deploy.outputs.details_url }}
+    steps:
+      - name: Checkout (firebase.json, .firebaserc)
+        uses: actions/checkout@v4
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: web-${{ env.APP_ENV_NAME }}-${{ github.run_number }}
+          path: build/web
+
+      - name: Deploy
+        id: deploy
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ env.FIREBASE_PROJECT_ID }}
+          # prod → основний сайт (live), dev → тимчасовий preview-канал.
+          channelId: ${{ env.APP_ENV_NAME == 'prod' && 'live' || 'dev' }}
+          expires: 7d

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Стилізована кнопка дії (заповнена або контурна).
+/// Стилізована кнопка дії (заповнена або контурна) зі станом завантаження.
 class AppButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool outlined;
   final IconData? icon;
   final bool expanded;
+  final bool isLoading;
 
   const AppButton({
     super.key,
@@ -16,61 +17,56 @@ class AppButton extends StatelessWidget {
     this.outlined = false,
     this.icon,
     this.expanded = true,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(
-      label,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-    );
-    final Widget button;
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    final callback = isLoading ? null : onPressed;
+    final Widget content = isLoading
+        ? SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: outlined ? AppTheme.primary : Colors.white,
+            ),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+              Text(
+                label,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ],
+          );
 
-    if (outlined) {
-      button = icon == null
-          ? OutlinedButton(
-              onPressed: onPressed,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primary,
-                side: const BorderSide(color: AppTheme.primary),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: text,
-            )
-          : OutlinedButton.icon(
-              onPressed: onPressed,
-              icon: Icon(icon),
-              label: text,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primary,
-                side: const BorderSide(color: AppTheme.primary),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            );
-    } else {
-      button = icon == null
-          ? ElevatedButton(
-              onPressed: onPressed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-              child: text,
-            )
-          : ElevatedButton.icon(
-              onPressed: onPressed,
-              icon: Icon(icon),
-              label: text,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-            );
-    }
+    final Widget button = outlined
+        ? OutlinedButton(
+            onPressed: callback,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.primary,
+              side: const BorderSide(color: AppTheme.primary),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: shape,
+            ),
+            child: content,
+          )
+        : ElevatedButton(
+            onPressed: callback,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: AppTheme.primary.withValues(alpha: 0.6),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: shape,
+              elevation: 0,
+            ),
+            child: content,
+          );
 
     return SizedBox(
       width: expanded ? double.infinity : null,
